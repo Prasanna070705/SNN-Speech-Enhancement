@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNS Dataset Breakdown</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #f7fdf2;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #1a2e1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* 16:9 fixed canvas */
+  .slide {
+    width: 1280px;
+    height: 720px;
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    grid-column: 1 / -1;
+    background: #b5e892;
+    padding: 22px 44px 18px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .header h1 { font-size: 26px; font-weight: 800; color: #1a2e1a; }
+  .header .sub { font-size: 13px; color: #3d6b3d; font-weight: 500; }
+
+  /* ── LEFT PANEL ── */
+  .left {
+    padding: 28px 28px 20px 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    border-right: 1px solid #e8f5dc;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.8px;
+    text-transform: uppercase; color: #7aaa6a; margin-bottom: 2px;
+  }
+
+  /* stat row */
+  .stats { display: flex; gap: 10px; }
+  .stat {
+    flex: 1; background: #b5e892; border-radius: 12px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat .val { font-size: 22px; font-weight: 800; color: #1a2e1a; line-height: 1; }
+  .stat .lbl { font-size: 10.5px; color: #3d6b3d; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.6px; margin-top: 5px; }
+
+  /* bars */
+  .bars { display: flex; flex-direction: column; gap: 13px; flex: 1; }
+  .bar-row { display: flex; flex-direction: column; gap: 5px; }
+  .bar-meta { display: flex; justify-content: space-between; align-items: baseline; }
+  .bar-name { font-size: 14px; font-weight: 700; color: #1a2e1a; }
+  .bar-size { font-size: 15px; font-weight: 800; color: #2d5a2d; }
+  .bar-track { height: 26px; background: #f0fae6; border-radius: 6px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 6px;
+    display: flex; align-items: center; padding-left: 10px;
+    font-size: 12px; font-weight: 700; color: #1a2e1a;
+    white-space: nowrap;
+  }
+  .bar-sub { font-size: 11.5px; color: #7aaa6a; }
+
+  /* ── RIGHT PANEL ── */
+  .right {
+    padding: 28px 44px 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* donut */
+  .donut-row { display: flex; align-items: center; gap: 28px; }
+  .legend { display: flex; flex-direction: column; gap: 10px; }
+  .leg { display: flex; align-items: center; gap: 10px; }
+  .leg-dot { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+  .leg-label { font-size: 13px; font-weight: 600; color: #1a2e1a; }
+  .leg-sub { font-size: 11.5px; color: #7aaa6a; margin-top: 1px; }
+
+  /* split */
+  .split-track {
+    display: flex; height: 36px; border-radius: 8px; overflow: hidden;
+    border: 1.5px solid #d4f0b8;
+  }
+  .split-train {
+    background: #b5e892; flex: 17173;
+    display: flex; align-items: center; padding-left: 16px;
+    font-size: 14px; font-weight: 700; color: #1a2e1a;
+  }
+  .split-val {
+    background: #d8f5b8; flex: 1000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #3d6b3d;
+    border-left: 2px solid white;
+  }
+  .split-labels {
+    display: flex; justify-content: space-between; margin-top: 6px;
+  }
+  .split-lbl { font-size: 12px; color: #7aaa6a; }
+  .split-lbl strong { color: #1a2e1a; }
+
+  /* file count cards */
+  .count-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .count-card {
+    border: 1.5px solid #b5e892; border-radius: 11px;
+    padding: 13px 15px; display: flex; align-items: center; gap: 12px;
+  }
+  .count-icon { font-size: 24px; flex-shrink: 0; }
+  .count-val { font-size: 20px; font-weight: 800; color: #1a2e1a; line-height: 1; }
+  .count-name { font-size: 11.5px; color: #7aaa6a; margin-top: 3px; line-height: 1.4; }
+
+  /* ── FOOTER ── */
+  .footer {
+    grid-column: 1 / -1;
+    background: #f0fae6;
+    padding: 11px 44px;
+    font-size: 11px; color: #9aba8a;
+    border-top: 1px solid #e0f5cc;
+  }
+</style>
+</head>
+<body>
+
+<div class="slide">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>DNS Challenge Dataset — 25 GB Subset</h1>
+    <span class="sub">Kaggle: prasannajagannath/dns-read-speech · DNS_Dataset/datasets_fullband</span>
+  </div>
+
+  <!-- LEFT: stats + bars -->
+  <div class="left">
+
+    <div>
+      <div class="section-label">Headline Numbers</div>
+      <div class="stats">
+        <div class="stat"><div class="val">25 GB</div><div class="lbl">Total Size</div></div>
+        <div class="stat"><div class="val">80,142</div><div class="lbl">Total Files</div></div>
+        <div class="stat"><div class="val">~5%</div><div class="lbl">Of Full DNS5</div></div>
+      </div>
+    </div>
+
+    <div style="flex:1;">
+      <div class="section-label">Size by Component</div>
+      <div class="bars">
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">read_speech</span>
+            <span class="bar-size">16.0 GB</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:64%;background:#b5e892;">64% &nbsp;·&nbsp; ~7,200 files</div></div>
+          <div class="bar-sub">English read speech · 5.4% of full DNS5 (299 GB)</div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">noise_fullband</span>
+            <span class="bar-size">3.5 GB</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:14%;background:#8dcc62;">14% &nbsp;·&nbsp; 1,969 files</div></div>
+          <div class="bar-sub">150+ noise types · 6.0% of full DNS5 (58 GB)</div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">simulated_rirs_48k</span>
+            <span class="bar-size">3.0 GB</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:12%;background:#c8edaa;">12% &nbsp;·&nbsp; 60,000 files</div></div>
+          <div class="bar-sub">OpenSLR26 simulated RIRs · ~50 KB each</div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">emotional_speech (CREMA-D)</span>
+            <span class="bar-size">1.5 GB</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:6%;background:#65b836;">6% &nbsp;·&nbsp; ~7,440 files</div></div>
+          <div class="bar-sub">91 actors · 6 emotions · 63% of full (2.4 GB)</div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">VocalSet_48kHz_mono</span>
+            <span class="bar-size">974 MB</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:4%;background:#ddf5c5;">4% &nbsp;·&nbsp; ~3,530 files</div></div>
+          <div class="bar-sub">20 singers · 10.1 hrs · 100% complete</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: donut + split + counts -->
+  <div class="right">
+
+    <div>
+      <div class="section-label">Composition</div>
+      <div class="donut-row">
+        <canvas id="donut" width="200" height="200" style="flex-shrink:0;"></canvas>
+        <div class="legend">
+          <div class="leg">
+            <div class="leg-dot" style="background:#b5e892;"></div>
+            <div><div class="leg-label">read_speech</div><div class="leg-sub">16.0 GB · 64%</div></div>
+          </div>
+          <div class="leg">
+            <div class="leg-dot" style="background:#8dcc62;"></div>
+            <div><div class="leg-label">noise_fullband</div><div class="leg-sub">3.5 GB · 14%</div></div>
+          </div>
+          <div class="leg">
+            <div class="leg-dot" style="background:#c8edaa;"></div>
+            <div><div class="leg-label">simulated_rirs_48k</div><div class="leg-sub">3.0 GB · 12%</div></div>
+          </div>
+          <div class="leg">
+            <div class="leg-dot" style="background:#65b836;"></div>
+            <div><div class="leg-label">emotional_speech</div><div class="leg-sub">1.5 GB · 6%</div></div>
+          </div>
+          <div class="leg">
+            <div class="leg-dot" style="background:#ddf5c5; border:1px solid #b5e892;"></div>
+            <div><div class="leg-label">VocalSet</div><div class="leg-sub">974 MB · 4%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Train / Validation Split</div>
+      <div class="split-track">
+        <div class="split-train">Training — 17,173 &nbsp;(94.5%)</div>
+        <div class="split-val">Val 1,000</div>
+      </div>
+      <div class="split-labels">
+        <span class="split-lbl"><strong>17,173</strong> · random on-the-fly mixing each epoch</span>
+        <span class="split-lbl"><strong>1,000</strong> · deterministic (seed per idx)</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">File Counts by Category</div>
+      <div class="count-cards">
+        <div class="count-card">
+          <div class="count-icon">🎙️</div>
+          <div>
+            <div class="count-val">18,173</div>
+            <div class="count-name">Clean speech files</div>
+          </div>
+        </div>
+        <div class="count-card">
+          <div class="count-icon">📢</div>
+          <div>
+            <div class="count-val">1,969</div>
+            <div class="count-name">Noise recordings</div>
+          </div>
+        </div>
+        <div class="count-card">
+          <div class="count-icon">🔉</div>
+          <div>
+            <div class="count-val">60,000</div>
+            <div class="count-name">Room impulse responses</div>
+          </div>
+        </div>
+        <div class="count-card">
+          <div class="count-icon">📦</div>
+          <div>
+            <div class="count-val">&gt;500 GB</div>
+            <div class="count-name">Full DNS5 corpus size</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    File counts from notebook output: [Dataset] Found clean=18173 · noise=1969 · rir=60000 &nbsp;·&nbsp;
+    Sizes from Microsoft DNS-Challenge GitHub (DNS5 fullband README), scaled to sum to 25 GB &nbsp;·&nbsp;
+    VocalSet used in full (100%); read_speech = 5.4% subset of 299 GB DNS5 English corpus
+  </div>
+
+</div>
+
+<script>
+  const canvas = document.getElementById('donut');
+  const ctx = canvas.getContext('2d');
+  const cx = 100, cy = 100, R = 90, ir = 54;
+
+  const segs = [
+    { val: 16.0,  color: '#b5e892' },
+    { val: 3.5,   color: '#8dcc62' },
+    { val: 3.0,   color: '#c8edaa' },
+    { val: 1.5,   color: '#65b836' },
+    { val: 0.974, color: '#ddf5c5' },
+  ];
+  const total = segs.reduce((s, x) => s + x.val, 0);
+  let angle = -Math.PI / 2;
+
+  segs.forEach(seg => {
+    const sweep = (seg.val / total) * 2 * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, angle, angle + sweep);
+    ctx.closePath();
+    ctx.fillStyle = seg.color;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    angle += sweep;
+  });
+
+  // Cutout
+  ctx.beginPath();
+  ctx.arc(cx, cy, ir, 0, 2 * Math.PI);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  // Centre text
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 20px Segoe UI';
+  ctx.fillStyle = '#1a2e1a';
+  ctx.fillText('25 GB', cx, cy - 9);
+  ctx.font = '12px Segoe UI';
+  ctx.fillStyle = '#7aaa6a';
+  ctx.fillText('5 components', cx, cy + 11);
+</script>
+</body>
+</html>

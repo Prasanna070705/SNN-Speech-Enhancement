@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 3 — SNN Fine-Tuning</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: #fce8e3;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 32px;
+    gap: 20px;
+  }
+
+  .card {
+    width: 1280px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.10);
+  }
+
+  .header {
+    background: #bf360c;
+    padding: 15px 36px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 20px; font-weight: 800; color: #fff; }
+  .header .tag { font-size: 12px; font-weight: 700; color: #ffccbc; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .body { padding: 28px 36px 24px; }
+
+  /* pipeline */
+  .pipeline { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 22px; }
+  .pipe-box { border-radius: 8px; padding: 11px 14px; text-align: center; min-width: 126px; }
+  .pipe-box .pt { font-size: 13px; font-weight: 700; color: #fff; }
+  .pipe-box .pd { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .pipe-arrow { font-size: 18px; color: #d84315; padding: 0 5px; }
+
+  .bg1 { background: #0d47a1; }
+  .bg2 { background: #bf360c; }
+  .bg3 { background: #c62828; }
+  .bg4 { background: #6a1b9a; }
+  .bg5 { background: #d84315; }
+  .bg6 { background: #e64a19; }
+  .bg7 { background: #4e342e; }
+
+  /* ft steps */
+  .ft-label {
+    text-align: center; font-size: 12px; font-weight: 700;
+    color: #bf360c; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  .ft-row {
+    display: flex; align-items: stretch; gap: 0;
+    border: 2px solid #ffab91; border-radius: 10px;
+    overflow: hidden; margin-bottom: 16px;
+  }
+  .ft-block {
+    flex: 1; padding: 13px 11px; text-align: center;
+    border-right: 2px solid #ffab91;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    background: #fbe9e7;
+  }
+  .ft-block:last-child { border-right: none; }
+  .ft-block.active { background: #ffccbc; }
+  .ft-block.key { background: #bf360c; }
+  .ft-block.warn { background: #fff8e1; border-right: 2px solid #ffe082; }
+  .ft-block.fix  { background: #e8f5e9; border-right: 2px solid #a5d6a7; }
+
+  .ft-block .fbt { font-size: 13.5px; font-weight: 700; color: #bf360c; line-height: 1.3; }
+  .ft-block.key .fbt { color: #fff; }
+  .ft-block.warn .fbt { color: #e65100; }
+  .ft-block.fix .fbt  { color: #1b5e20; }
+  .ft-block .fbd { font-size: 11.5px; color: #c62828; line-height: 1.4; margin-top: 3px; }
+  .ft-block.key .fbd  { color: #ffab91; }
+  .ft-block.warn .fbd { color: #bf360c; }
+  .ft-block.fix .fbd  { color: #2e7d32; }
+  .ft-block .fbm { font-size: 11px; font-family: 'DM Mono', monospace; margin-top: 5px; background: #fff; padding: 3px 6px; border-radius: 4px; color: #bf360c; }
+  .ft-block.key .fbm { background: rgba(255,255,255,0.15); color: #ffccbc; }
+
+  /* checkpoint table */
+  .ckpt-row {
+    display: flex; gap: 12px; margin-bottom: 14px;
+  }
+  .ckpt-table-wrap { flex: 2; }
+  .ckpt-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .ckpt-table th {
+    background: #bf360c; color: #fff; padding: 9px 14px;
+    text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px;
+  }
+  .ckpt-table td { padding: 8px 14px; text-align: center; border-bottom: 1px solid #ffccbc; color: #5a2a1a; font-size: 12.5px; }
+  .ckpt-table tr:last-child td { border-bottom: none; }
+  .ckpt-table .pre  { background: #e3f2fd; font-weight: 700; color: #0d47a1; }
+  .ckpt-table .hi   { font-weight: 700; color: #1a2e1a; }
+  .ckpt-table .neg  { color: #c62828; font-weight: 700; }
+  .ckpt-table .pos  { color: #2e7d32; font-weight: 700; }
+  .ckpt-table tr:nth-child(even) td { background: #fff5f2; }
+
+  /* finding cards */
+  .findings { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .find-card { border-radius: 8px; padding: 12px 14px; }
+  .find-card .fct { font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+  .find-card .fcd { font-size: 12px; line-height: 1.5; }
+  .fc-warn { background: #fff3e0; border-left: 4px solid #ff9800; }
+  .fc-warn .fct { color: #e65100; }
+  .fc-warn .fcd { color: #bf360c; }
+  .fc-good { background: #e8f5e9; border-left: 4px solid #4caf50; }
+  .fc-good .fct { color: #1b5e20; }
+  .fc-good .fcd { color: #2e7d32; }
+  .fc-info { background: #e3f2fd; border-left: 4px solid #1565c0; }
+  .fc-info .fct { color: #0d47a1; }
+  .fc-info .fcd { color: #1565c0; }
+
+  /* sidenotes */
+  .sidenotes { width: 1280px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .note-card {
+    background: #fff; border-radius: 10px; border-left: 4px solid #bf360c;
+    padding: 14px 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .note-card .nt { font-size: 12.5px; font-weight: 800; color: #bf360c; margin-bottom: 5px; }
+  .note-card .nd { font-size: 12px; color: #5a2a1a; line-height: 1.6; }
+  .note-card .nex { font-size: 11px; font-family: 'DM Mono', monospace; color: #888; margin-top: 5px; background: #fff5f2; padding: 4px 7px; border-radius: 4px; }
+  .note-header { width: 1280px; display: flex; align-items: center; gap: 10px; }
+  .note-header .nh-line { flex: 1; height: 1px; background: #ffab91; }
+  .note-header .nh-label { font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #c07060; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <h1>Phase 3 — SNN-Aware Surrogate Gradient Fine-Tuning</h1>
+    <span class="tag">25 Epochs · ATan Surrogate · Magnitude MSE · T=4 Train → T=32 Eval</span>
+  </div>
+  <div class="body">
+
+    <!-- PIPELINE -->
+    <div class="pipeline">
+      <div class="pipe-box bg1"><div class="pt">Load SNN</div><div class="pd">dcunet_snn.pth<br>Phase 2 weights</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg4"><div class="pt">ATan Surrogate<br>Gradient</div><div class="pd">Forward: Heaviside<br>Backward: smooth</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg2"><div class="pt">T=4 Forward</div><div class="pd">Train at low T<br>Fast gradient steps</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg5"><div class="pt">Mag MSE Loss</div><div class="pd">No ISTFT backprop<br>NaN-safe</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg6"><div class="pt">Backprop<br>through T steps</div><div class="pd">BPTT · grad clip 1.0<br>Adam LR 3e-5</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg6"><div class="pt">Val @ T=32</div><div class="pd">Every 5 epochs<br>Full eval metrics</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg7"><div class="pt">Save Best</div><div class="pd">dcunet_snn_ft.pth<br>Patience = 7</div></div>
+    </div>
+
+    <!-- FT STEPS -->
+    <div class="ft-label">▼ &nbsp; Fine-Tuning Pipeline — Key Decisions &nbsp; ▼</div>
+    <div class="ft-row">
+      <div class="ft-block">
+        <div class="fbt">Unfreeze All<br>Parameters</div>
+        <div class="fbd">All Conv weights<br>and IF thresholds<br>remain trainable</div>
+        <div class="fbm">requires_grad = True</div>
+      </div>
+      <div class="ft-block warn">
+        <div class="fbt">⚠️ v1 Failure</div>
+        <div class="fbd">SI-SDR loss + ISTFT<br>backprop through T=32<br>→ gradient explosion</div>
+        <div class="fbm">NaN @ epoch 1</div>
+      </div>
+      <div class="ft-block fix">
+        <div class="fbt">✅ v2 Fix</div>
+        <div class="fbd">Magnitude MSE only<br>No ISTFT in training<br>Zero NaN batches</div>
+        <div class="fbm">loss = MSE(log|Ŝ|, log|S|)</div>
+      </div>
+      <div class="ft-block key">
+        <div class="fbt">ATan Surrogate<br>Gradient</div>
+        <div class="fbd">Forward: H(V−θ)<br>Backward: smooth ATan<br>Gradient flows through spikes</div>
+        <div class="fbm">∂s/∂V ≈ α/(π(1+(αΔV)²))</div>
+      </div>
+      <div class="ft-block active">
+        <div class="fbt">T=4 Training<br>T=32 Evaluation</div>
+        <div class="fbd">Train at T=4 to fit<br>memory (batch=4)<br>Eval at T=32 for quality</div>
+        <div class="fbm">T_train=4 · T_eval=32</div>
+      </div>
+      <div class="ft-block active">
+        <div class="fbt">Cosine LR +<br>3-Epoch Warmup</div>
+        <div class="fbd">LR 3e-5 → 0<br>over 25 epochs<br>Stable convergence</div>
+        <div class="fbm">LR_max=3e-5 warmup=3</div>
+      </div>
+      <div class="ft-block">
+        <div class="fbt">Health Check<br>per Epoch</div>
+        <div class="fbd">Detect NaN/Inf<br>Restore backup if fail<br>Backup saved each epoch</div>
+        <div class="fbm">if NaN: load backup</div>
+      </div>
+    </div>
+
+    <!-- CHECKPOINT TABLE + FINDINGS -->
+    <div class="ckpt-row">
+      <div class="ckpt-table-wrap">
+        <table class="ckpt-table">
+          <tr>
+            <th>Checkpoint</th>
+            <th>Epoch</th>
+            <th>PESQ</th>
+            <th>Δ PESQ vs Pre-FT</th>
+            <th>STOI</th>
+            <th>SI-SDR (dB)</th>
+            <th>Train Loss</th>
+            <th>No-Improve</th>
+          </tr>
+          <tr class="pre">
+            <td>Pre-FT (Phase 2)</td><td>—</td>
+            <td>1.932</td><td>—</td><td>0.774</td><td>12.28</td><td>—</td><td>—</td>
+          </tr>
+          <tr>
+            <td>Val E5</td><td>5</td>
+            <td class="neg">1.829</td><td class="neg">−0.103</td><td>0.766</td><td class="pos">13.25</td><td>0.0140</td><td>1/7</td>
+          </tr>
+          <tr>
+            <td>Val E10</td><td>10</td>
+            <td class="neg">1.793</td><td class="neg">−0.139</td><td>0.763</td><td class="pos">12.98</td><td>0.0127</td><td>2/7</td>
+          </tr>
+          <tr>
+            <td>Val E15</td><td>15</td>
+            <td class="neg">1.794</td><td class="neg">−0.138</td><td>0.763</td><td class="pos">12.91</td><td>0.0128</td><td>3/7</td>
+          </tr>
+          <tr>
+            <td>Val E20</td><td>20</td>
+            <td class="neg">1.799</td><td class="neg">−0.133</td><td>0.764</td><td class="pos">12.94</td><td>0.0128</td><td>4/7</td>
+          </tr>
+          <tr>
+            <td class="hi">Val E25 (Final)</td><td class="hi">25</td>
+            <td class="neg">1.790</td><td class="neg">−0.142</td><td>0.765</td><td class="pos hi">12.99</td><td class="pos">0.0124</td><td>5/7</td>
+          </tr>
+        </table>
+      </div>
+      <div class="findings">
+        <div class="find-card fc-warn">
+          <div class="fct">⚠️ PESQ Degraded — Loss Mismatch</div>
+          <div class="fcd">Magnitude MSE minimises spectral amplitude error — it does not model auditory masking or equal-loudness, which drive PESQ. Training improves reconstruction fidelity but not perceptual quality.</div>
+        </div>
+        <div class="find-card fc-good">
+          <div class="fct">✅ SI-SDR Improved +0.71 dB</div>
+          <div class="fcd">Magnitude MSE directly targets spectral amplitude, which translates to waveform fidelity improvements. SI-SDR is sensitive to this, confirming the training objective is working as designed.</div>
+        </div>
+        <div class="find-card fc-info">
+          <div class="fct">ℹ️ Future Fix — Perceptual Loss</div>
+          <div class="fcd">Replace Mag MSE with multi-resolution STFT loss or a learnt PESQ-proxy (e.g., DNSMOS/UTMOS) to align training with perceptual quality. TET surrogate loss could also improve convergence.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SIDE NOTES -->
+<div class="note-header">
+  <div class="nh-line"></div>
+  <div class="nh-label">📖 &nbsp; Speech Domain Terms — Phase 3</div>
+  <div class="nh-line"></div>
+</div>
+<div class="sidenotes">
+  <div class="note-card">
+    <div class="nt">Surrogate Gradient</div>
+    <div class="nd">The Heaviside spike function H(V−θ) has a zero gradient almost everywhere — making backpropagation impossible. A surrogate function (here: ATan) substitutes a smooth, differentiable approximation during the backward pass only, allowing weight updates.</div>
+    <div class="nex">Forward: H(x), Backward: ATan'(x)</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Magnitude MSE Loss</div>
+    <div class="nd">Mean Squared Error between the log-magnitude spectrum of the enhanced output and the clean target. Operates entirely in the frequency domain, avoiding the unstable gradient path through ISTFT and waveform reconstruction that caused NaN in v1.</div>
+    <div class="nex">L = ||log|Ŝ| − log|S_clean|||²</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">BPTT (Backprop Through Time)</div>
+    <div class="nd">Training method for recurrent and time-unrolled models. The SNN is unrolled across T=4 timesteps, forming a computational graph ~4× deeper than a single forward pass. Gradients flow backwards through all timesteps simultaneously to update weights.</div>
+    <div class="nex">Effective depth = layers × T_train</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">PESQ vs SI-SDR Trade-off</div>
+    <div class="nd">PESQ (perceptual) and SI-SDR (waveform) measure different aspects of quality. A model can improve SI-SDR — spectral amplitude closeness — while degrading PESQ if it introduces artefacts that don't affect waveform energy but do affect auditory perception.</div>
+    <div class="nex">SI-SDR +0.71 dB · PESQ −0.142</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Multi-Resolution STFT Loss</div>
+    <div class="nd">An alternative training objective that computes spectral loss at multiple FFT sizes simultaneously (e.g., 256, 512, 1024). Captures both fine-grained and coarse spectral structure. Better correlated with PESQ than single-resolution magnitude MSE — recommended for future work.</div>
+    <div class="nex">Σ_k ||MagSTFT_k(ŷ) − MagSTFT_k(y)||</div>
+  </div>
+</div>
+
+</body>
+</html>

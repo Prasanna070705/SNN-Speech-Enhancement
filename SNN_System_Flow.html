@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNN Speech Enhancement — System Flow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@500&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #f4f4f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .diagram {
+    width: 1400px;
+    background: #ffffff;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.12);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: #1b5e20;
+    padding: 16px 40px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 18px; font-weight: 700; color: #ffffff; letter-spacing: 0.3px;
+  }
+
+  /* ── BODY ── */
+  .body { padding: 32px 36px 28px; }
+
+  /* ── TOP PIPELINE ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 20px;
+  }
+  .pipe-box {
+    border-radius: 8px;
+    padding: 13px 18px;
+    text-align: center;
+    min-width: 148px;
+    line-height: 1.3;
+  }
+  .pipe-box .title { font-size: 13.5px; font-weight: 700; }
+  .pipe-box .detail { font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+
+  .pipe-arrow {
+    display: flex; align-items: center;
+    color: #2e7d32; font-size: 20px; padding: 0 4px;
+  }
+
+  /* ── BRANCHES LABEL ── */
+  .branches-label {
+    text-align: center; font-size: 13px; font-weight: 600;
+    color: #2e7d32; margin-bottom: 14px; letter-spacing: 0.2px;
+  }
+
+  /* ── THREE COLUMNS ── */
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .col-header {
+    border-radius: 8px 8px 0 0;
+    padding: 13px 16px;
+    text-align: center;
+  }
+  .col-header .col-num { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.85; }
+  .col-header .col-title { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+  .col-blocks {
+    display: flex; gap: 6px;
+    padding: 16px 12px 14px;
+    border-left: 2px solid; border-right: 2px solid; border-bottom: 2px solid;
+    border-radius: 0 0 8px 8px;
+  }
+  .block {
+    flex: 1; border-radius: 7px; border: 1.5px solid;
+    padding: 10px 8px; text-align: center;
+  }
+  .block .b-title { font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .block .b-detail { font-size: 10.5px; font-weight: 500; margin-top: 4px; line-height: 1.35; opacity: 0.8; }
+
+  .col-params {
+    text-align: center; font-size: 11.5px; font-style: italic;
+    margin-top: 8px; opacity: 0.65;
+  }
+
+  /* ── COMMON TRAINING BAR ── */
+  .common-bar {
+    background: #e8f5e9; border: 1.5px solid #a5d6a7;
+    border-radius: 8px; padding: 14px 32px;
+    text-align: center; font-size: 13px;
+    color: #1b5e20; font-weight: 600;
+    margin-bottom: 20px; line-height: 1.6;
+  }
+
+  /* ── ARROWS ROW ── */
+  .arrows-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px; margin-bottom: 4px;
+  }
+  .down-arrow {
+    display: flex; justify-content: center; align-items: center;
+    font-size: 26px; height: 28px;
+  }
+
+  /* ── RESULTS ROW ── */
+  .results-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px; margin-bottom: 20px;
+  }
+  .result-box {
+    border-radius: 8px; padding: 18px 20px; text-align: center;
+  }
+  .result-box .r-title { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.85); margin-bottom: 6px; }
+  .result-box .r-metric { font-size: 17px; font-weight: 800; color: #ffffff; line-height: 1.5; }
+
+  /* ── FOOTER NOTE ── */
+  .footer-note {
+    text-align: center; font-size: 12.5px; font-weight: 600;
+    color: #2e7d32; padding-top: 6px;
+    border-top: 1px solid #e8f5e9;
+  }
+
+  /* ── COLOURS: Phase 1 = dark green ── */
+  .c1-bg   { background: #1b5e20; }
+  .c1-mid  { background: #2e7d32; }
+  .c1-pale { background: #e8f5e9; border-color: #a5d6a7; }
+  .c1-blk  { background: #f1f8f1; border-color: #81c784; color: #1b5e20; }
+  .c1-bord { border-color: #2e7d32; }
+
+  /* ── COLOURS: Phase 2 = dark blue ── */
+  .c2-bg   { background: #0d47a1; }
+  .c2-mid  { background: #1565c0; }
+  .c2-pale { background: #e3f2fd; border-color: #90caf9; }
+  .c2-blk  { background: #f0f7ff; border-color: #64b5f6; color: #0d47a1; }
+  .c2-bord { border-color: #1565c0; }
+
+  /* ── COLOURS: Phase 3 = burnt orange ── */
+  .c3-bg   { background: #bf360c; }
+  .c3-mid  { background: #d84315; }
+  .c3-pale { background: #fbe9e7; border-color: #ffab91; }
+  .c3-blk  { background: #fff5f2; border-color: #ff8a65; color: #bf360c; }
+  .c3-bord { border-color: #d84315; }
+
+  /* pipeline box colours */
+  .p-green  { background: #2e7d32; color: #fff; }
+  .p-teal   { background: #00695c; color: #fff; }
+  .p-purple { background: #4527a0; color: #fff; }
+  .p-navy   { background: #1565c0; color: #fff; }
+  .p-brown  { background: #4e342e; color: #fff; }
+
+  .col-white { color: #ffffff; }
+</style>
+</head>
+<body>
+<div class="diagram">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>System Flow — SNN-Based Speech Enhancement Using Deep Complex U-Net Architecture</h1>
+  </div>
+
+  <div class="body">
+
+    <!-- TOP PIPELINE -->
+    <div class="pipeline">
+
+      <div class="pipe-box p-green">
+        <div class="title">Raw Audio</div>
+        <div class="detail">WAV · 16 kHz</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-teal">
+        <div class="title">Preprocess</div>
+        <div class="detail">Resample · Segment 2 s</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-teal">
+        <div class="title">DNS Dataset</div>
+        <div class="detail">25 GB · On-the-fly mixing</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-purple">
+        <div class="title">Feature Extraction</div>
+        <div class="detail">STFT → log|S|</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-navy">
+        <div class="title">Split 94.5 / 5.5</div>
+        <div class="detail">Train 17,173 · Val 1,000</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-navy">
+        <div class="title">Train → Convert<br>→ Fine-Tune</div>
+        <div class="detail">3-Phase Pipeline</div>
+      </div>
+      <div class="pipe-arrow">▶</div>
+
+      <div class="pipe-box p-brown">
+        <div class="title">Evaluate</div>
+        <div class="detail">PESQ · STOI · SI-SDR</div>
+      </div>
+
+    </div>
+
+    <!-- BRANCHES LABEL -->
+    <div class="branches-label">▼ &nbsp; Three Sequential Phases &nbsp; ▼</div>
+
+    <!-- THREE COLUMNS -->
+    <div class="columns">
+
+      <!-- PHASE 1 -->
+      <div>
+        <div class="col-header c1-bg col-white">
+          <div class="col-num">Phase 1</div>
+          <div class="col-title">ANN DCUNet</div>
+        </div>
+        <div class="col-blocks c1-pale" style="flex-wrap:nowrap;">
+          <div class="block c1-blk">
+            <div class="b-title">Input<br>log|STFT|</div>
+            <div class="b-detail">B×1×257×T<br>N_FFT=512</div>
+          </div>
+          <div class="block c1-blk">
+            <div class="b-title">5× ConvBlock<br>Encoder</div>
+            <div class="b-detail">1→32→64<br>→128→256→512<br>GroupNorm+ReLU</div>
+          </div>
+          <div class="block c1-blk">
+            <div class="b-title">5× DeconvBlock<br>Decoder</div>
+            <div class="b-detail">Skip concat<br>512→256→<br>64→32→1</div>
+          </div>
+          <div class="block c1-blk">
+            <div class="b-title">Sigmoid Mask<br>+ Mag MSE<br>+ SI-SDR Loss</div>
+            <div class="b-detail">Adam · cosine LR<br>50 epochs · DDP<br>2× GPU</div>
+          </div>
+        </div>
+        <div class="col-params" style="color:#2e7d32;">3.5M params &nbsp;·&nbsp; PyTorch / SpikingJelly &nbsp;·&nbsp; Kaggle T4×2</div>
+      </div>
+
+      <!-- PHASE 2 -->
+      <div>
+        <div class="col-header c2-bg col-white">
+          <div class="col-num">Phase 2</div>
+          <div class="col-title">ANN → SNN Conversion</div>
+        </div>
+        <div class="col-blocks c2-pale" style="flex-wrap:nowrap;">
+          <div class="block c2-blk">
+            <div class="b-title">Load ANN<br>Weights</div>
+            <div class="b-detail">dcunet_best.pth<br>Freeze all layers<br>for calibration</div>
+          </div>
+          <div class="block c2-blk">
+            <div class="b-title">P95 Threshold<br>Calibration</div>
+            <div class="b-detail">50 calib. batches<br>P95 of positive<br>post-ReLU acts</div>
+          </div>
+          <div class="block c2-blk">
+            <div class="b-title">ReLU →<br>ScaledIFNode</div>
+            <div class="b-detail">IF neuron<br>V+=x; fire if V≥θ<br>Output: s(t)·θ</div>
+          </div>
+          <div class="block c2-blk">
+            <div class="b-title">T-Step<br>Unrolling</div>
+            <div class="b-detail">T∈{4,8,16,32,64}<br>Rate-code avg<br>Optimal: T=32</div>
+          </div>
+        </div>
+        <div class="col-params" style="color:#1565c0;">Zero training &nbsp;·&nbsp; SpikingJelly framework &nbsp;·&nbsp; ~9.7× energy saving</div>
+      </div>
+
+      <!-- PHASE 3 -->
+      <div>
+        <div class="col-header c3-bg col-white">
+          <div class="col-num">Phase 3</div>
+          <div class="col-title">SNN Fine-Tuning</div>
+        </div>
+        <div class="col-blocks c3-pale" style="flex-wrap:nowrap;">
+          <div class="block c3-blk">
+            <div class="b-title">Load SNN<br>Weights</div>
+            <div class="b-detail">dcunet_snn.pth<br>All params<br>trainable</div>
+          </div>
+          <div class="block c3-blk">
+            <div class="b-title">ATan Surrogate<br>Gradient</div>
+            <div class="b-detail">∂s/∂V ≈ ATan<br>Forward: Heaviside<br>Backward: smooth</div>
+          </div>
+          <div class="block c3-blk">
+            <div class="b-title">Mag MSE Loss<br>(NaN-safe)</div>
+            <div class="b-detail">No ISTFT backprop<br>Avoids gradient<br>explosion @ T=4</div>
+          </div>
+          <div class="block c3-blk">
+            <div class="b-title">25 Epochs<br>LR 3e-5</div>
+            <div class="b-detail">Cosine + warmup<br>Batch=4<br>Grad clip 1.0</div>
+          </div>
+        </div>
+        <div class="col-params" style="color:#d84315;">SpikingJelly BPTT &nbsp;·&nbsp; T=4 train → T=32 eval &nbsp;·&nbsp; 1× GPU</div>
+      </div>
+
+    </div>
+
+    <!-- COMMON BAR -->
+    <div class="common-bar">
+      Common Evaluation:&nbsp; PESQ (−0.5→4.5) &nbsp;|&nbsp; STOI (0→1) &nbsp;|&nbsp; SI-SDR (dB) &nbsp;|&nbsp; Val set: 1,000 deterministic samples (seed=42) &nbsp;|&nbsp; SNR ∈ {0,5,10,15,20} dB &nbsp;|&nbsp; DNS 25 GB · 150+ noise types
+    </div>
+
+    <!-- DOWN ARROWS -->
+    <div class="arrows-row">
+      <div class="down-arrow" style="color:#2e7d32;">▼</div>
+      <div class="down-arrow" style="color:#1565c0;">▼</div>
+      <div class="down-arrow" style="color:#d84315;">▼</div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-row">
+      <div class="result-box c1-mid">
+        <div class="r-title">Phase 1 — ANN DCUNet</div>
+        <div class="r-metric">
+          PESQ: 2.252 &nbsp;·&nbsp; STOI: 0.802<br>
+          SI-SDR: 16.99 dB
+        </div>
+      </div>
+      <div class="result-box c2-mid">
+        <div class="r-title">Phase 2 — SNN T=32 &nbsp;★</div>
+        <div class="r-metric">
+          PESQ: 1.932 &nbsp;·&nbsp; STOI: 0.774<br>
+          STOI Retention: 97.1% &nbsp;·&nbsp; ~9.7× energy
+        </div>
+      </div>
+      <div class="result-box c3-mid">
+        <div class="r-title">Phase 3 — SNN Fine-Tuned</div>
+        <div class="r-metric">
+          PESQ: 1.790 &nbsp;·&nbsp; SI-SDR: 12.99 dB<br>
+          SI-SDR gain: +0.71 dB vs Phase 2
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER NOTE -->
+    <div class="footer-note">
+      ★ Best STOI: SNN T=32 (97.1% retention) &nbsp;|&nbsp;
+      Best SI-SDR: SNN Post-FT (12.99 dB) &nbsp;|&nbsp;
+      Energy saving: ~9.7× MAC reduction &nbsp;|&nbsp;
+      First SpikingDCUNet benchmark on DNS Challenge dataset
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

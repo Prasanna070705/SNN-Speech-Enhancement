@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 1 — ANN DCUNet</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: #eef5e8;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 32px;
+    gap: 20px;
+  }
+
+  /* ── MAIN CARD ── */
+  .card {
+    width: 1280px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.10);
+  }
+
+  .header {
+    background: #1b5e20;
+    padding: 15px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header h1 { font-size: 20px; font-weight: 800; color: #fff; }
+  .header .tag {
+    font-size: 12px; font-weight: 700; color: #a5d6a7;
+    letter-spacing: 1.5px; text-transform: uppercase;
+  }
+
+  .body { padding: 28px 36px 24px; }
+
+  /* ── PIPELINE STRIP ── */
+  .pipeline {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 22px;
+  }
+  .pipe-box {
+    border-radius: 8px; padding: 11px 16px;
+    text-align: center; min-width: 136px;
+  }
+  .pipe-box .pt { font-size: 13px; font-weight: 700; color: #fff; }
+  .pipe-box .pd { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .pipe-arrow { font-size: 18px; color: #2e7d32; padding: 0 6px; }
+
+  .bg1 { background: #2e7d32; }
+  .bg2 { background: #388e3c; }
+  .bg3 { background: #00695c; }
+  .bg4 { background: #4527a0; }
+  .bg5 { background: #1565c0; }
+  .bg6 { background: #4e342e; }
+
+  /* ── ARCH SECTION ── */
+  .arch-label {
+    text-align: center; font-size: 12px; font-weight: 700;
+    color: #2e7d32; letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .arch-row {
+    display: flex; align-items: stretch; gap: 0;
+    border: 2px solid #a5d6a7; border-radius: 10px;
+    overflow: hidden; margin-bottom: 14px;
+  }
+
+  .arch-block {
+    flex: 1; padding: 14px 12px; text-align: center;
+    border-right: 2px solid #a5d6a7;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  }
+  .arch-block:last-child { border-right: none; }
+
+  .arch-block .abt { font-size: 13.5px; font-weight: 700; color: #1b5e20; line-height: 1.3; }
+  .arch-block .abd { font-size: 11.5px; color: #4a7a4a; line-height: 1.4; margin-top: 3px; }
+  .arch-block .abt2 { font-size: 11px; font-family: 'DM Mono', monospace; color: #2e7d32; margin-top: 4px; }
+
+  .arch-block.enc { background: #e8f5e9; }
+  .arch-block.bot { background: #c8e6c9; }
+  .arch-block.dec { background: #f1f8f1; }
+  .arch-block.inp { background: #f9fdf6; }
+  .arch-block.out { background: #dcedc8; }
+  .arch-block.loss { background: #fff9c4; border-right: none; }
+
+  /* ── RESULT ROW ── */
+  .result-row {
+    display: flex; gap: 12px; margin-top: 4px;
+  }
+  .res-box {
+    flex: 1; background: #2e7d32; border-radius: 8px;
+    padding: 14px 16px; text-align: center;
+  }
+  .res-box .rv { font-size: 22px; font-weight: 800; color: #fff; }
+  .res-box .rl { font-size: 11.5px; font-weight: 600; color: #a5d6a7; margin-top: 3px; letter-spacing: 0.5px; }
+
+  .res-box.best { background: #1b5e20; outline: 3px solid #69f0ae; outline-offset: 2px; }
+
+  .epoch-note {
+    flex: 2.5; background: #e8f5e9; border-radius: 8px;
+    padding: 14px 20px; display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  }
+  .epoch-note .en-title { font-size: 12px; font-weight: 700; color: #1b5e20; letter-spacing: 0.5px; }
+  .epoch-note .en-row { display: flex; justify-content: space-between; font-size: 11.5px; color: #4a7a4a; }
+  .epoch-note .en-row strong { color: #1b5e20; }
+
+  /* ── SIDE NOTES ── */
+  .sidenotes {
+    width: 1280px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+  .note-card {
+    background: #fff;
+    border-radius: 10px;
+    border-left: 4px solid #2e7d32;
+    padding: 14px 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .note-card .nt { font-size: 12.5px; font-weight: 800; color: #1b5e20; margin-bottom: 5px; }
+  .note-card .nd { font-size: 12px; color: #4a7a4a; line-height: 1.6; }
+  .note-card .nex { font-size: 11px; font-family: 'DM Mono', monospace; color: #888; margin-top: 5px; background: #f7fdf4; padding: 4px 7px; border-radius: 4px; }
+  .note-header {
+    width: 1280px; display: flex; align-items: center; gap: 10px;
+  }
+  .note-header .nh-line { flex: 1; height: 1px; background: #c8e6c9; }
+  .note-header .nh-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.8px;
+    text-transform: uppercase; color: #7aaa6a;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- MAIN DIAGRAM -->
+<div class="card">
+  <div class="header">
+    <h1>Phase 1 — ANN DCUNet Training</h1>
+    <span class="tag">ANN · Full-Precision · 50 Epochs · 2× GPU DDP</span>
+  </div>
+  <div class="body">
+
+    <!-- PIPELINE STRIP -->
+    <div class="pipeline">
+      <div class="pipe-box bg1"><div class="pt">Raw Audio</div><div class="pd">WAV · 16 kHz · 2 s</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg2"><div class="pt">DNS On-the-Fly Mix</div><div class="pd">Clean + Noise + RIR · SNR 0–20 dB</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg3"><div class="pt">STFT</div><div class="pd">N_FFT=512 · Hop=256 · Hann</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg4"><div class="pt">log(1 + |S|)</div><div class="pd">Log-Magnitude Feature · B×1×257×T</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg5"><div class="pt">DCUNet Forward</div><div class="pd">Enc → Bottleneck → Dec</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg5"><div class="pt">Sigmoid Mask</div><div class="pd">M̂ ∈ [0,1] · M̂ × |S|</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg3"><div class="pt">ISTFT</div><div class="pd">Overlap-add → ŷ(t)</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg6"><div class="pt">Loss + Backprop</div><div class="pd">Mag MSE + SI-SDR · Adam</div></div>
+    </div>
+
+    <!-- ARCH ROW -->
+    <div class="arch-label">▼ &nbsp; DCUNet Architecture — Layer-by-Layer &nbsp; ▼</div>
+    <div class="arch-row">
+      <div class="arch-block inp">
+        <div class="abt">Input</div>
+        <div class="abd">log(1+|STFT|)<br>B × 1 × 257 × T</div>
+        <div class="abt2">1 channel</div>
+      </div>
+      <div class="arch-block enc">
+        <div class="abt">enc1</div>
+        <div class="abd">Conv2D 3×3<br>Stride (2,1)<br>GroupNorm + ReLU</div>
+        <div class="abt2">1 → 32 ch</div>
+      </div>
+      <div class="arch-block enc">
+        <div class="abt">enc2</div>
+        <div class="abd">Conv2D 3×3<br>Stride (2,1)<br>GroupNorm + ReLU</div>
+        <div class="abt2">32 → 64 ch</div>
+      </div>
+      <div class="arch-block enc">
+        <div class="abt">enc3</div>
+        <div class="abd">Conv2D 3×3<br>Stride (2,1)<br>GroupNorm + ReLU</div>
+        <div class="abt2">64 → 128 ch</div>
+      </div>
+      <div class="arch-block enc">
+        <div class="abt">enc4</div>
+        <div class="abd">Conv2D 3×3<br>Stride (2,1)<br>GroupNorm + ReLU</div>
+        <div class="abt2">128 → 256 ch</div>
+      </div>
+      <div class="arch-block bot">
+        <div class="abt">enc5 ★<br>Bottleneck</div>
+        <div class="abd">Conv2D 3×3<br>Stride (2,1)<br>GroupNorm + ReLU</div>
+        <div class="abt2">256 → 512 ch</div>
+      </div>
+      <div class="arch-block dec">
+        <div class="abt">dec5–dec2</div>
+        <div class="abd">ConvTranspose2D<br>+ Skip concat<br>GroupNorm + ReLU</div>
+        <div class="abt2">512→256→128→64→32</div>
+      </div>
+      <div class="arch-block out">
+        <div class="abt">dec1<br>Output</div>
+        <div class="abd">ConvTranspose2D<br>+ Sigmoid<br>Mask M̂ ∈ [0,1]</div>
+        <div class="abt2">32 → 1 ch</div>
+      </div>
+      <div class="arch-block loss">
+        <div class="abt">Loss</div>
+        <div class="abd">0.5 × Mag MSE<br>+ 1.0 × SI-SDR<br>Adam · cosine LR</div>
+        <div class="abt2">50 ep · batch=32</div>
+      </div>
+    </div>
+
+    <!-- RESULTS ROW -->
+    <div class="result-row">
+      <div class="epoch-note">
+        <div class="en-title">TRAINING PROGRESSION (KEY EPOCHS)</div>
+        <div class="en-row"><span>Epoch 10</span><span>PESQ 2.038</span><span>STOI 0.781</span><strong>SI-SDR 14.82 dB</strong></div>
+        <div class="en-row"><span>Epoch 20</span><span>PESQ 2.154</span><span>STOI 0.795</span><strong>SI-SDR 16.15 dB</strong></div>
+        <div class="en-row"><span>Epoch 36</span><span>PESQ 2.241</span><span>STOI 0.800</span><strong>SI-SDR 16.80 dB</strong></div>
+        <div class="en-row" style="background:#e8f5e9;padding:3px 6px;border-radius:4px;"><strong>Epoch 46 ★ BEST</strong><strong>PESQ 2.252</strong><strong>STOI 0.802</strong><strong>SI-SDR 16.99 dB</strong></div>
+      </div>
+      <div class="res-box best"><div class="rv">2.252</div><div class="rl">Best PESQ</div></div>
+      <div class="res-box"><div class="rv">0.802</div><div class="rl">Best STOI</div></div>
+      <div class="res-box"><div class="rv">16.99 dB</div><div class="rl">Best SI-SDR</div></div>
+      <div class="res-box"><div class="rv">3.5 M</div><div class="rl">Parameters</div></div>
+      <div class="res-box"><div class="rv">Epoch 46</div><div class="rl">Best Checkpoint</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SIDE NOTES HEADER -->
+<div class="note-header">
+  <div class="nh-line"></div>
+  <div class="nh-label">📖 &nbsp; Speech Domain Terms — Phase 1</div>
+  <div class="nh-line"></div>
+</div>
+
+<!-- SIDE NOTES -->
+<div class="sidenotes">
+  <div class="note-card">
+    <div class="nt">STFT</div>
+    <div class="nd">Short-Time Fourier Transform. Breaks a time-domain audio signal into overlapping short frames and computes the frequency content of each, producing a 2D time-frequency representation called a spectrogram.</div>
+    <div class="nex">Input: x(t) → Output: S(f, t) complex</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Log-Magnitude Spectrogram</div>
+    <div class="nd">The absolute value of STFT (magnitude) compressed with a logarithm. Mimics human hearing which perceives loudness on a logarithmic scale. Used as the neural network input feature.</div>
+    <div class="nex">F = log(1 + |S(f,t)|)</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Magnitude Masking</div>
+    <div class="nd">A speech enhancement technique where the model predicts a soft mask M̂ ∈ [0,1] for each time-frequency bin. The mask suppresses noise by scaling the noisy magnitude — clean regions get mask ≈ 1, noise regions get mask ≈ 0.</div>
+    <div class="nex">Ŝ_mag = M̂ × |S_noisy|</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">SI-SDR</div>
+    <div class="nd">Scale-Invariant Signal-to-Distortion Ratio. Measures how similar the enhanced waveform is to the clean reference, in decibels. Higher = better. Unlike SDR it is invariant to amplitude scaling, making it a fair training objective.</div>
+    <div class="nex">SI-SDR = 10 log₁₀(‖s_target‖² / ‖e_noise‖²)</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">PESQ</div>
+    <div class="nd">Perceptual Evaluation of Speech Quality (ITU-T P.862). Compares the enhanced speech to clean reference using a model of the human auditory system. Scores range −0.5 to 4.5. Widely used for telephony and enhancement benchmarking.</div>
+    <div class="nex">Range: −0.5 (worst) → 4.5 (best)</div>
+  </div>
+</div>
+
+</body>
+</html>

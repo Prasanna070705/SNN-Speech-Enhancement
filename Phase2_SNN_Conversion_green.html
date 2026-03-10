@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 2 — ANN to SNN Conversion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: #eef5e8;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 32px;
+    gap: 20px;
+  }
+
+  .card {
+    width: 1280px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.10);
+  }
+
+  .header {
+    background: #1b5e20;
+    padding: 15px 36px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 20px; font-weight: 800; color: #fff; }
+  .header .tag { font-size: 12px; font-weight: 700; color: #a5d6a7; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .body { padding: 28px 36px 24px; }
+
+  /* pipeline */
+  .pipeline { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 22px; }
+  .pipe-box { border-radius: 8px; padding: 11px 14px; text-align: center; min-width: 122px; }
+  .pipe-box .pt { font-size: 13px; font-weight: 700; color: #fff; }
+  .pipe-box .pd { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .pipe-arrow { font-size: 18px; color: #2e7d32; padding: 0 5px; }
+
+  .bg1 { background: #1b5e20; }
+  .bg2 { background: #2e7d32; }
+  .bg3 { background: #388e3c; }
+  .bg4 { background: #4527a0; }
+  .bg5 { background: #00695c; }
+  .bg6 { background: #2e7d32; }
+  .bg7 { background: #4e342e; }
+
+  /* conversion steps */
+  .conv-label {
+    text-align: center; font-size: 12px; font-weight: 700;
+    color: #2e7d32; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  .conv-row {
+    display: flex; align-items: stretch; gap: 0;
+    border: 2px solid #a5d6a7; border-radius: 10px;
+    overflow: hidden; margin-bottom: 16px;
+  }
+  .conv-block {
+    flex: 1; padding: 14px 12px; text-align: center;
+    border-right: 2px solid #a5d6a7;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    background: #e8f5e9;
+  }
+  .conv-block:last-child { border-right: none; }
+  .conv-block.active { background: #c8e6c9; }
+  .conv-block.key { background: #2e7d32; }
+  .conv-block .cbt { font-size: 13.5px; font-weight: 700; color: #1b5e20; line-height: 1.3; }
+  .conv-block.key .cbt { color: #fff; }
+  .conv-block .cbd { font-size: 11.5px; color: #2e7d32; line-height: 1.4; margin-top: 3px; }
+  .conv-block.key .cbd { color: #a5d6a7; }
+  .conv-block .cbm { font-size: 11px; font-family: 'DM Mono', monospace; color: #388e3c; margin-top: 5px; background: #fff; padding: 3px 6px; border-radius: 4px; }
+  .conv-block.key .cbm { background: rgba(255,255,255,0.15); color: #e8f5e9; }
+
+  /* timestep table */
+  .ts-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 10px; margin-bottom: 14px;
+  }
+  .ts-cell {
+    border-radius: 8px; padding: 12px 10px; text-align: center;
+    border: 2px solid #a5d6a7; background: #e8f5e9;
+  }
+  .ts-cell.best { background: #2e7d32; border-color: #2e7d32; outline: 3px solid #69b6ff; outline-offset: 2px; }
+  .ts-cell .tv { font-size: 16px; font-weight: 800; color: #1b5e20; }
+  .ts-cell.best .tv { color: #fff; }
+  .ts-cell .tl { font-size: 11px; font-weight: 600; color: #5c8fd6; margin-top: 3px; }
+  .ts-cell.best .tl { color: #a5d6a7; }
+  .ts-cell .tm { font-size: 12px; color: #2e7d32; margin-top: 4px; font-weight: 600; }
+  .ts-cell.best .tm { color: #e8f5e9; }
+  .ts-cell.ann { background: #e8f5e9; border-color: #2e7d32; }
+  .ts-cell.ann .tv { color: #1b5e20; }
+  .ts-cell.ann .tl { color: #4a7a4a; }
+  .ts-cell.ann .tm { color: #2e7d32; }
+
+  /* energy bar */
+  .energy-row { display: flex; gap: 12px; }
+  .e-card { flex: 1; background: #e8f5e9; border-radius: 8px; padding: 14px 16px; border: 2px solid #a5d6a7; }
+  .e-card .et { font-size: 11.5px; font-weight: 700; color: #2e7d32; margin-bottom: 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .e-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .e-bar-label { font-size: 11px; color: #5c8fd6; min-width: 46px; }
+  .e-bar-track { flex: 1; height: 16px; background: #fff; border-radius: 4px; overflow: hidden; }
+  .e-bar-fill { height: 100%; border-radius: 4px; font-size: 10px; font-weight: 700; color: #1b5e20; display: flex; align-items: center; padding-left: 6px; }
+  .e-val { font-size: 11.5px; font-weight: 700; color: #1b5e20; min-width: 38px; text-align: right; }
+
+  .e-stat-card { flex: 1; background: #1b5e20; border-radius: 8px; padding: 14px 16px; text-align: center; }
+  .e-stat-card .esv { font-size: 30px; font-weight: 800; color: #fff; }
+  .e-stat-card .esl { font-size: 11.5px; color: #a5d6a7; margin-top: 3px; font-weight: 600; }
+
+  /* sidenotes */
+  .sidenotes { width: 1280px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .note-card {
+    background: #fff; border-radius: 10px; border-left: 4px solid #2e7d32;
+    padding: 14px 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .note-card .nt { font-size: 12.5px; font-weight: 800; color: #1b5e20; margin-bottom: 5px; }
+  .note-card .nd { font-size: 12px; color: #3d5a90; line-height: 1.6; }
+  .note-card .nex { font-size: 11px; font-family: 'DM Mono', monospace; color: #888; margin-top: 5px; background: #f0f7ff; padding: 4px 7px; border-radius: 4px; }
+  .note-header { width: 1280px; display: flex; align-items: center; gap: 10px; }
+  .note-header .nh-line { flex: 1; height: 1px; background: #a5d6a7; }
+  .note-header .nh-label { font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #5c8fd6; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <h1>Phase 2 — ANN → SNN Conversion</h1>
+    <span class="tag">No Re-Training · P95 Calibration · SpikingJelly · T ∈ {4, 8, 16, 32, 64}</span>
+  </div>
+  <div class="body">
+
+    <!-- PIPELINE -->
+    <div class="pipeline">
+      <div class="pipe-box bg1"><div class="pt">Load ANN</div><div class="pd">dcunet_best.pth<br>Phase 1 weights</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg4"><div class="pt">Calibration Pass</div><div class="pd">50 batches<br>Hook activations</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg2"><div class="pt">P95 Threshold</div><div class="pd">θ_l = P₉₅ of positive<br>post-ReLU activations</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg3"><div class="pt">Replace ReLU</div><div class="pd">ReLU → ScaledIFNode<br>per Conv layer</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg5"><div class="pt">Auto-Tune θ</div><div class="pd">Target rate 2–20%<br>Scale if outside</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg6"><div class="pt">T-Step Unroll</div><div class="pd">T = 4, 8, 16, 32, 64<br>Static input repeated</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg6"><div class="pt">Accumulate</div><div class="pd">acc += output_t<br>sigmoid(acc / T)</div></div>
+      <div class="pipe-arrow">▶</div>
+      <div class="pipe-box bg7"><div class="pt">Evaluate</div><div class="pd">PESQ · STOI<br>SI-SDR · Spike rate</div></div>
+    </div>
+
+    <!-- CONVERSION STEPS -->
+    <div class="conv-label">▼ &nbsp; IF Neuron Mechanics &amp; Calibration Pipeline &nbsp; ▼</div>
+    <div class="conv-row">
+      <div class="conv-block">
+        <div class="cbt">ANN ReLU Layer</div>
+        <div class="cbd">Continuous activation<br>f(x) = max(0, x)<br>Single forward pass</div>
+        <div class="cbm">out = ReLU(x)</div>
+      </div>
+      <div class="conv-block active">
+        <div class="cbt">Collect Activations</div>
+        <div class="cbd">Hook positive post-ReLU<br>values over 50 batches<br>Subsample 5,000 per batch</div>
+        <div class="cbm">acts = [a for a > 0]</div>
+      </div>
+      <div class="conv-block active">
+        <div class="cbt">Compute P95 Threshold</div>
+        <div class="cbd">95th percentile of full<br>positive distribution<br>≠ max (v1 failure fixed)</div>
+        <div class="cbm">θ = np.percentile(acts, 95)</div>
+      </div>
+      <div class="conv-block key">
+        <div class="cbt">ScaledIFNode</div>
+        <div class="cbd">Integrate membrane<br>Fire if V ≥ θ<br>Reset: V -= θ</div>
+        <div class="cbm">V+=x; s=V≥θ; V-=s·θ</div>
+      </div>
+      <div class="conv-block active">
+        <div class="cbt">Rate Code</div>
+        <div class="cbd">Mean spike output<br>over T steps ≈ ReLU<br>Approximation quality ↑ with T</div>
+        <div class="cbm">E[s(t)·θ] ≈ ReLU(x)</div>
+      </div>
+      <div class="conv-block active">
+        <div class="cbt">Temporal Aggregation</div>
+        <div class="cbd">Accumulate raw logits<br>Average over T steps<br>Apply sigmoid → mask</div>
+        <div class="cbm">M̂ = sigmoid(Σ out_t / T)</div>
+      </div>
+      <div class="conv-block">
+        <div class="cbt">Mask → ISTFT</div>
+        <div class="cbd">Ŝ_mag = M̂ × |S|<br>Phase pass-through<br>ISTFT → ŷ(t)</div>
+        <div class="cbm">Same as ANN path</div>
+      </div>
+    </div>
+
+    <!-- TIMESTEP GRID -->
+    <div class="ts-grid">
+      <div class="ts-cell ann">
+        <div class="tv">ANN</div>
+        <div class="tl">Baseline</div>
+        <div class="tm">PESQ 2.312</div>
+        <div class="tm">STOI 0.797</div>
+        <div class="tm">SI-SDR 17.17</div>
+      </div>
+      <div class="ts-cell">
+        <div class="tv">T = 4</div>
+        <div class="tl">Fastest</div>
+        <div class="tm">PESQ 1.402</div>
+        <div class="tm">STOI 0.667</div>
+        <div class="tm">SI-SDR 4.71</div>
+      </div>
+      <div class="ts-cell">
+        <div class="tv">T = 8</div>
+        <div class="tl"></div>
+        <div class="tm">PESQ 1.629</div>
+        <div class="tm">STOI 0.722</div>
+        <div class="tm">SI-SDR 7.66</div>
+      </div>
+      <div class="ts-cell">
+        <div class="tv">T = 16</div>
+        <div class="tl"></div>
+        <div class="tm">PESQ 1.858</div>
+        <div class="tm">STOI 0.761</div>
+        <div class="tm">SI-SDR 10.75</div>
+      </div>
+      <div class="ts-cell best">
+        <div class="tv">T = 32 ★</div>
+        <div class="tl">Optimal</div>
+        <div class="tm">PESQ 1.932</div>
+        <div class="tm">STOI 0.774</div>
+        <div class="tm">SI-SDR 12.28</div>
+      </div>
+      <div class="ts-cell">
+        <div class="tv">T = 64</div>
+        <div class="tl">Saturates</div>
+        <div class="tm">PESQ 1.895</div>
+        <div class="tm">STOI 0.777</div>
+        <div class="tm">SI-SDR 12.56</div>
+      </div>
+    </div>
+
+    <!-- ENERGY ROW -->
+    <div class="energy-row">
+      <div class="e-card" style="flex:2;">
+        <div class="et">Layer-Wise Spike Firing Rates (T = 32)</div>
+        <div class="e-bar-row"><span class="e-bar-label">enc1</span><div class="e-bar-track"><div class="e-bar-fill" style="width:45.8%;background:#a5d6a7;">10.8%</div></div><span class="e-val">10.8%</span></div>
+        <div class="e-bar-row"><span class="e-bar-label">enc2</span><div class="e-bar-track"><div class="e-bar-fill" style="width:100%;background:#2e7d32;">23.6%</div></div><span class="e-val">23.6%</span></div>
+        <div class="e-bar-row"><span class="e-bar-label">enc5</span><div class="e-bar-track"><div class="e-bar-fill" style="width:14.8%;background:#c8e6c9;">3.5%</div></div><span class="e-val">3.5% ↓ min</span></div>
+        <div class="e-bar-row"><span class="e-bar-label">dec3</span><div class="e-bar-track"><div class="e-bar-fill" style="width:45.9%;background:#a5d6a7;">10.8%</div></div><span class="e-val">10.8%</span></div>
+        <div class="e-bar-row"><span class="e-bar-label">mean</span><div class="e-bar-track"><div class="e-bar-fill" style="width:43.6%;background:#388e3c;">10.3%</div></div><span class="e-val">10.3%</span></div>
+      </div>
+      <div class="e-stat-card">
+        <div class="esv">~9.7×</div>
+        <div class="esl">Theoretical Energy Saving</div>
+        <div class="esl" style="margin-top:6px;">1 / mean spike rate</div>
+      </div>
+      <div class="e-stat-card">
+        <div class="esv">83.6%</div>
+        <div class="esl">PESQ Retention @ T=32</div>
+        <div class="esl" style="margin-top:6px;">vs ANN baseline</div>
+      </div>
+      <div class="e-stat-card" style="background:#388e3c;outline:3px solid #69b6ff;outline-offset:2px;">
+        <div class="esv">97.1%</div>
+        <div class="esl">STOI Retention @ T=32</div>
+        <div class="esl" style="margin-top:6px;">Intelligibility near-lossless</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SIDE NOTES -->
+<div class="note-header">
+  <div class="nh-line"></div>
+  <div class="nh-label">📖 &nbsp; Speech Domain Terms — Phase 2</div>
+  <div class="nh-line"></div>
+</div>
+<div class="sidenotes">
+  <div class="note-card">
+    <div class="nt">STOI</div>
+    <div class="nd">Short-Time Objective Intelligibility. Measures how understandable enhanced speech is — can a listener correctly identify the words? Ranges 0 to 1. STOI is less sensitive to distortion than PESQ, making it a better proxy for intelligibility in hearing-aid contexts.</div>
+    <div class="nex">Range: 0 (unintelligible) → 1 (perfect)</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Rate Coding</div>
+    <div class="nd">In spiking neural networks, information is encoded in the average firing rate of neurons over time. A neuron that fires 20 spikes out of 32 timesteps encodes a higher activation value than one that fires 5. The SNN approximates a ReLU by averaging spike outputs.</div>
+    <div class="nex">E[s(t)·θ] ≈ ReLU(x) as T → ∞</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">IF Neuron (Integrate &amp; Fire)</div>
+    <div class="nd">A simplified model of a biological neuron. It accumulates input charge into a membrane potential V. When V reaches a threshold θ, it fires a binary spike (1) and resets V. No leak — charge persists until fired. The SNN equivalent of a ReLU activation.</div>
+    <div class="nex">V+=x; if V≥θ: fire, V-=θ</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Spike Rate / Sparsity</div>
+    <div class="nd">The fraction of neurons that actually fire (emit a 1) at each timestep. A mean rate of 10.3% means only ~1 in 10 neurons computes at each step. On neuromorphic hardware, non-firing neurons consume near-zero energy — the source of the 9.7× efficiency gain.</div>
+    <div class="nex">saving ≈ 1 / mean_rate = 1/0.103 ≈ 9.7×</div>
+  </div>
+  <div class="note-card">
+    <div class="nt">Timesteps (T)</div>
+    <div class="nd">The number of forward passes made through the SNN for a single input. Each pass updates membrane potentials and produces one binary spike pattern. More timesteps = better rate-code approximation of the ANN activation, but proportionally more compute. T=32 is the optimal trade-off here.</div>
+    <div class="nex">Compute cost ∝ T · (sparse MAC ops)</div>
+  </div>
+</div>
+
+</body>
+</html>
